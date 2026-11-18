@@ -64,7 +64,8 @@ controls.update();
   scene.environment = pm.fromScene(env, 0.04).texture;
   pm.dispose();
 }
-scene.add(new THREE.HemisphereLight(0x6a4aa8, 0x0a0812, 0.18));
+const hemi = new THREE.HemisphereLight(0x6a4aa8, 0x0a0812, 0.18);
+scene.add(hemi);
 
 // ------------------------------------------------------------------ procedural textures
 function windowTexture() {
@@ -349,6 +350,58 @@ function updateFly(dt) {
 const game = createGame({ camera, canvas, controls, scene, renderer, cine: { set: setFly } });
 const music = createAudio();
 
+// ------------------------------------------------------------------ lightning (random flashes in the rain-night scene)
+const updateLightning = (() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const arg = params.get('lightning');                          // 0 = off, fast = short gap (tests), else seconds
+  const enabled = arg !== '0' && !reduced;
+  const fast = arg === 'fast';
+  const minI = fast ? 0.7 : (arg && +arg > 0 ? +arg : 4);
+  const maxI = fast ? 1.4 : (arg && +arg > 0 ? +arg + Math.max(2, +arg) : 15);
+  const overlay = document.getElementById('flash');
+  const dir = new THREE.DirectionalLight(0xc8deff, 0);
+  dir.position.set(30, 180, -40);
+  scene.add(dir);
+  const flashCol = new THREE.Color(0xc8deff);
+  const bg0 = scene.background.clone(), fog0 = FOG.clone();
+  const hemi0 = 0.18, exp0 = 0.75;
+  let wait = minI + Math.random() * (maxI - minI), age = 0, events = [];
+  let intensity = 0, count = 0;
+  function strike() {
+    count++; age = 0; events = [];
+    const dbl = Math.random() < 0.7;
+    events.push({ t: 0, peak: dbl ? 0.4 + Math.random() * 0.25 : 0.75 + Math.random() * 0.35, hold: 0.03, fade: dbl ? 0.06 : 0.2 + Math.random() * 0.15 });
+    if (dbl) events.push({ t: 0.07 + Math.random() * 0.09, peak: 0.85 + Math.random() * 0.4, hold: 0.04, fade: 0.22 + Math.random() * 0.2 });
+    const a = Math.random() * Math.PI * 2;
+    dir.position.set(Math.cos(a) * 90, 150 + Math.random() * 90, Math.sin(a) * 90);
+    music.thunder?.();
+  }
+  function env(t) {
+    let v = 0;
+    for (const e of events) {
+      const u = t - e.t; if (u < 0) continue;
+      v = Math.max(v, u < e.hold ? e.peak : e.peak * Math.exp(-(u - e.hold) / e.fade));
+    }
+    return v;
+  }
+  function update(dt) {
+    if (!enabled) { intensity = 0; return 0; }
+    wait -= dt;
+    if (wait <= 0) { strike(); wait = minI + Math.random() * (maxI - minI); }
+    age += dt; intensity = env(age);
+    const k = intensity;
+    hemi.intensity = hemi0 + k * 1.55;
+    dir.intensity = k * (LOW ? 2.0 : 3.4);
+    renderer.toneMappingExposure = exp0 + k * 0.85;
+    scene.background.copy(bg0).lerp(flashCol, Math.min(1, k * 0.8));
+    scene.fog.color.copy(fog0).lerp(flashCol, Math.min(1, k * 0.65));
+    if (overlay) overlay.style.opacity = String(Math.min(0.5, k * 0.4));
+    return k;
+  }
+  window.__lightning = { get intensity() { return intensity; }, get count() { return count; }, enabled, reduced };
+  return update;
+})();
+
 // ------------------------------------------------------------------ post-processing
 const composer = new EffectComposer(renderer);
 composer.setPixelRatio(Q.dpr);
@@ -410,8 +463,9 @@ function frame() {
   updateCars(dt, time);
   if (flying) updateFly(dt);
   else if (!game.update(dt)) { controls.update(); if (camera.position.y < 0.8) camera.position.y = 0.8; }
+  const bolt = updateLightning(dt);
   const beat = music.pulse();                                   // audio-reactive: bloom breathes with the kick
-  bloom.strength = 0.75 + 0.35 * beat;
+  bloom.strength = 0.75 + 0.35 * beat + bolt * 0.9;
   game.beginFrame();
   composer.render();
   game.endFrame();

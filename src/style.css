@@ -2,7 +2,11 @@
 html, body { margin: 0; height: 100%; background: #07040f; overflow: hidden; color: #e9f6ff;
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Serif CJK SC", system-ui, sans-serif; }
 #c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
-#hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; pointer-events: none; }
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0;
+  background: radial-gradient(ellipse at 50% 0%, #f4f7ff 0%, #c5d8ff 45%, #9ab6ea 100%);
+  mix-blend-mode: screen; }
+@media (prefers-reduced-motion: reduce) { #flash { display: none !important; } }
+#hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; pointer-events: none; z-index: 3; }
 #hud h1 { margin: 0; line-height: 1.05; font-weight: 800; letter-spacing: .06em; }
 #hud .zh { display: block; font-size: clamp(20px, 3.4vw, 34px); color: #ff3fb4;
   text-shadow: 0 0 6px #ff2aa8, 0 0 18px #ff2aa8aa; }

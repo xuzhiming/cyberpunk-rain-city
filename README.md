@@ -15,7 +15,7 @@ A rainy cyberpunk city you can explore in the browser: neon signs, holographic b
 
 ## 功能 Features
 
-- **实时 3D 城市 Real-time city** — Three.js (r186) + 辉光后期 bloom、雨丝着色器 rain-streak shader、湿地面反射 wet-street reflections、雾、动态霓虹闪烁 neon flicker、最多 15 辆沿样条飞行的悬浮车 up to 15 hover cars on splines。
+- **实时 3D 城市 Real-time city** — Three.js (r186) + 辉光后期 bloom、雨丝着色器 rain-streak shader、湿地面反射 wet-street reflections、雾、随机闪电 random lightning（闪光 + 短暂环境光照, respects `prefers-reduced-motion`）、动态霓虹闪烁 neon flicker、最多 15 辆沿样条飞行的悬浮车 up to 15 hover cars on splines。
 - **四种视角 Four views** — 环绕 Orbit / 第一人称 First-person / 第三人称 Third-person / 巡航 Fly-through（电影镜头 cinematic camera）。
 - **游戏式操控 Game controls** — WASD 行走、跳跃、双击空格起飞、Shift 下降/着陆、冲刺、与建筑碰撞 building collisions (AABB)。
 - **实时 FPS 显示 Live FPS meter** — 帧率、帧时间、draw calls、三角形数 FPS, frame time, draw calls, triangles。
@@ -49,6 +49,7 @@ A rainy cyberpunk city you can explore in the browser: neon signs, holographic b
 | `?view=orbit\|fp\|tp\|cine` | 初始视角 Start in a given view |
 | `?fly` | 直接进入巡航镜头 Start in the fly-through |
 | `?t=<seconds>` | 动画起始时间 Start the animation clock at t seconds |
+| `?lightning=fast` / `?lightning=0` | 加快闪电间隔（测试）/ 关闭闪电 Faster lightning gaps (tests) / disable lightning |
 
 例 Example: `http://localhost:5173/?view=fp&q=high`
 

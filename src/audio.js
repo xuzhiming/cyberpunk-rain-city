@@ -170,6 +170,28 @@ export function createAudio() {
     env = Math.max(hit, env * Math.exp(-dt / 0.22));           // fast attack, ~0.2 s release
     window.__beat = Math.min(1, env); return window.__beat;
   }
+  // Soft procedural thunder. Never creates a context (stays silent until the user has started audio).
+  function thunder() {
+    if (!ctx || ctx.state !== 'running') return;
+    if (!cur && !rainNode) return;                             // only alongside music or rain ambience
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dur = 1.6 + Math.random() * 1.6, rate = ctx.sampleRate;
+    const n = Math.floor(rate * dur), buf = ctx.createBuffer(1, n, rate), data = buf.getChannelData(0);
+    let b = 0;
+    for (let i = 0; i < n; i++) {
+      b = 0.98 * b + 0.02 * (Math.random() * 2 - 1);
+      const ti = i / rate;
+      const amp = Math.exp(-ti / 0.45) * (0.55 + 0.45 * Math.exp(-(((ti - 0.12) / 0.18) ** 2)))
+        + 0.35 * Math.exp(-(((ti - 0.55) / 0.35) ** 2)) * Math.exp(-ti / 1.1);
+      data[i] = b * amp * 0.85;
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160 + Math.random() * 140; lp.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = 0.28 + Math.random() * 0.12;
+    src.connect(lp).connect(g).connect(master);
+    src.start(ctx.currentTime + 0.25 + Math.random() * 1.5);
+  }
+
   window.__music = { get state() { return { ...st, playing: !!cur, ctx: ctx ? ctx.state : 'none', current: cur ? cur.id : null, rainPlaying: !!rainNode }; }, next, togglePlay };
-  return { pulse };
+  return { pulse, thunder };
 }
